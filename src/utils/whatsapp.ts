@@ -9,65 +9,53 @@ function calcItemTotal(item: CartItem): number {
 
 export function generateWhatsAppMessage(
   items: CartItem[],
-  subtotal: number,
+  _subtotal: number,
   deliveryInfo: DeliveryInfo | null,
   total: number,
   customerName: string,
   paymentMethod: string
 ): string {
-  let message = `*PEDIDO - ${storeConfig.name}*\n`;
-  message += `--------------------------------------------\n\n`;
+  const lines: string[] = [];
 
-  message += `*Cliente:* ${customerName}\n\n`;
+  lines.push(`NOVO PEDIDO - ${storeConfig.name}`);
+  lines.push(`----------------------------------------------`);
+  lines.push(`Cliente: ${customerName}`);
+  lines.push(`----------------------------------------------`);
 
-  message += `*ITENS DO PEDIDO:*\n`;
-  message += `--------------------------------------------\n`;
-
-  items.forEach((item, index) => {
-    message += `${index + 1}. *${item.menuItem.name}*\n`;
-    message += `   ${item.quantity}x ${formatPrice(item.menuItem.price)} = ${formatPrice(item.menuItem.price * item.quantity)}\n`;
+  items.forEach((item) => {
+    let line = `${item.quantity}x ${item.menuItem.name}`;
     if (item.selectedAddons.length > 0) {
-      message += `   Adicionais:\n`;
-      item.selectedAddons.forEach((addon) => {
-        message += `   + ${addon.quantity}x ${addon.name} (${formatPrice(addon.price)})\n`;
-      });
+      const extras = item.selectedAddons.map((a) =>
+        a.quantity > 1 ? `${a.quantity}x ${a.name}` : a.name
+      );
+      line += ` (${extras.join(', ')})`;
     }
     if (item.observation) {
-      message += `   _Obs: ${item.observation}_\n`;
+      line += ` - Obs: ${item.observation}`;
     }
-    message += `   *Subtotal item: ${formatPrice(calcItemTotal(item))}*\n`;
-    message += `\n`;
+    line += `\nSubtotal item: ${formatPrice(calcItemTotal(item))}`;
+    lines.push(line);
   });
 
-  message += `--------------------------------------------\n`;
-  message += `*Subtotal:* ${formatPrice(subtotal)}\n`;
+  lines.push(`----------------------------------------------`);
 
-  if (deliveryInfo) {
-    if (deliveryInfo.fee === 0) {
-      message += `*Entrega:* GRATIS\n`;
-    } else {
-      message += `*Entrega:* ${formatPrice(deliveryInfo.fee)}\n`;
-    }
-    message += `*Distancia:* ~${deliveryInfo.distance}km\n`;
-    message += `*Tempo estimado:* ${deliveryInfo.estimatedTime}\n`;
+  const frete = deliveryInfo
+    ? deliveryInfo.fee === 0
+      ? 'GRATIS'
+      : formatPrice(deliveryInfo.fee)
+    : 'A combinar';
 
-    if (deliveryInfo.address) {
-      message += `\n*Endereco de entrega:*\n`;
-      message += `${deliveryInfo.address.logradouro}, ${deliveryInfo.houseNumber}\n`;
-      message += `${deliveryInfo.address.bairro}\n`;
-      message += `${deliveryInfo.address.localidade} - ${deliveryInfo.address.uf}\n`;
-      message += `CEP: ${deliveryInfo.address.cep}\n`;
-    }
+  lines.push(`Frete: ${frete}`);
+  lines.push(`Valor total: ${formatPrice(total)}`);
+  lines.push(`Forma de pagamento: ${paymentMethod}`);
+  lines.push(`----------------------------------------------`);
+
+  if (deliveryInfo?.address) {
+    const rua = deliveryInfo.address.logradouro || 'Rua nao informada';
+    lines.push(`Endereco: ${rua}, ${deliveryInfo.houseNumber}, ${deliveryInfo.address.bairro}`);
   }
 
-  message += `\n--------------------------------------------\n`;
-  message += `*TOTAL: ${formatPrice(total)}*\n`;
-  message += `--------------------------------------------\n\n`;
-
-  message += `*Pagamento:* ${paymentMethod}\n\n`;
-  message += `_Pedido enviado pelo cardapio digital_`;
-
-  return message;
+  return lines.join('\n');
 }
 
 export function sendToWhatsApp(message: string): void {
