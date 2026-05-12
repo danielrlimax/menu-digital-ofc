@@ -18,9 +18,9 @@ export function generateWhatsAppMessage(
   const lines: string[] = [];
 
   lines.push(`NOVO PEDIDO - ${storeConfig.name}`);
-  lines.push(`----------------------------------------------`);
+  lines.push(`------------------------------------`);
   lines.push(`Cliente: ${customerName}`);
-  lines.push(`----------------------------------------------`);
+  lines.push(`------------------------------------`);
 
   items.forEach((item) => {
     let line = `${item.quantity}x ${item.menuItem.name}`;
@@ -37,7 +37,7 @@ export function generateWhatsAppMessage(
     lines.push(line);
   });
 
-  lines.push(`----------------------------------------------`);
+  lines.push(`------------------------------------`);
 
   const frete = deliveryInfo
     ? deliveryInfo.fee === 0
@@ -48,7 +48,7 @@ export function generateWhatsAppMessage(
   lines.push(`Frete: ${frete}`);
   lines.push(`Valor total: ${formatPrice(total)}`);
   lines.push(`Forma de pagamento: ${paymentMethod}`);
-  lines.push(`----------------------------------------------`);
+  lines.push(`------------------------------------`);
 
   if (deliveryInfo?.address) {
     const rua = deliveryInfo.address.logradouro || 'Rua nao informada';
